@@ -109,12 +109,12 @@ ib_rp <- which(!is.na(r[,3]))
 # Añadiendo un vector donde indique si la corrida dio un caso mono o bis
 Estabilidad <- vector()
 
-for (i in seq_len(p20)) {
-  if (is.na(r[i,3])) {
+ for (i in seq_len(p20)) {
+    if (is.na(r[i,3])) {
     Estabilidad <- c(Estabilidad, "Monoestable")} else {
-      Estabilidad <- c(Estabilidad, "Biestable")
+    Estabilidad <- c(Estabilidad, "Biestable")
     }
-}
+ }
 
 # Añadiendo etiquetas a los datos
 muestreo_rp_log <- cbind(muestreo_rp_log, Estabilidad)
