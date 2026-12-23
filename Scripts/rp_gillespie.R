@@ -1,6 +1,8 @@
 # Script del codigo Gillespie para el modelo de Retroalimentacion Positiva     # Diego Morales
 # librerias utilizadas:
 library(tidyverse) # Para graficar
+library(vegan) # Distancia Hellinger
+
 # Algoritmo:
 # Guardar el resultado de los ciclos for en varias list
 igualdad_pf <- c()
@@ -38,36 +40,57 @@ colnames(p_rp_pca) <- c("Alpha", "Beta", "K", "Mu", "n", "Estabilidad")
 bis_rp_g <- dplyr::filter(p_rp_pca, Estabilidad == "Biestable")
 mono_rp_g <- dplyr::filter(p_rp_pca, Estabilidad == "Monoestable")
 
+# Tardaria cerca de un mes en correr todos los casos, voy a correr 60 000 caminatas, i.e., 20 000 por cada modelo. Donde para el modelo de retroalimentacion positiva e hibrido, seran 10 000 caminatas monoestables y   10 000 biestables
+rand_mono <- sample(1:nrow(mono_rp_g),10000, replace = FALSE)
+rand_bis <- sample(1:nrow(bis_rp_g),10000, replace = FALSE)
+mono_rp_g2 <- mono_rp_g[rand_mono,]
+bis_rp_g2 <- bis_rp_g[rand_bis,]
+
 # Poniendo el valor que indicara cuantas veces se corre el ciclo for1 sin contar las iteraciones debidas al ciclo for2. Igualmente  para ponerle el nombre a las graficas y guardarlas
-variablefor <- 1:nrow(bis_rp_g)
+variablefor <- 1:60 # Prueba para la distancia de Hellinger entre caminatas
+variablefor <- 1:nrow(mono_rp_g2)
 sum_a <- c()
 sum_s <- c()
 s_pf_b <- 0
 gamma_pf <- 1
 
-a_pf_max <- round((max(bis_rp_g$Beta)) / gamma_pf, 0)
-s_pf_max <- round((max(bis_rp_g$Mu) * max(bis_rp_g$Beta)) / gamma_pf)
+# Casos mono
+a_pf_max <- round((max(mono_rp_g2$Beta)) / gamma_pf, 0)
+s_pf_max <- round((max(mono_rp_g2$Mu) * max(mono_rp_g2$Beta)) / gamma_pf)
+
+# Casos bis
+a_pf_max <- round((max(bis_rp_g2$Beta)) / gamma_pf, 0)
+s_pf_max <- round((max(bis_rp_g2$Mu) * max(bis_rp_g2$Beta)) / gamma_pf)
 
 suma_revision_a <- c()
 suma_revision_s <- c()
 
-# Antes de comenzar con el ciclo for tengo que correr el script con las funciones comp_cadenas_pf
 # Inicia el ciclo for 1, para dar n corridas iguales a la longitud de la variablefor
  for (a in seq_along(variablefor)) {
 # Otra diferencia es que ahora no comparare t1 y t2 para saber si se llego a la distribucion estacionaria, sino el numero de eventos, e.g comparar la distribucion cuando se llegue a 10 000 eventos Vs cuando se llegue a 12 000 eventos
    if (a==100 | a==500 | a==1000 | a==1500 | a==2000 | a==4000 | a==6000|         a==8000 | a==10000 | a==15000 | a==20000 | a==25000 | a==30000 | a==35000 |    a== 40000 | a==45000 | a==48000) {
    print(a)
    }  
-# Parametros:
+   
+#------------------------------------------------------------------------------ SOLO DEJAR UNO DE LOS SIGUIENTES DOS CICLOS FOR EJECUTANDOSE, DEPENDIENDO SI MUESTREO CASOS MONOESTABLES O BIESTABLES
+#------------------------------------------------------------------------------
+# Ciclo for donde escojo los parametros que dieron casos monoestables
+#  for (b in 1) {
+#  alpha_pf <- mono_rp_g2[a, b]
+#  beta_pf <- mono_rp_g2[a, b+1]
+#  k_pf <- mono_rp_g2[a, b+2]
+#  mu_pf <- mono_rp_g2[a, b+3]
+#  n_pf <- mono_rp_g2[a, b+4]
+#  }
 # Ciclo for donde escojo los parametros que dieron casos biestables en el script rp_analisis_num
   for (b in 1) {
-  alpha_pf <- bis_rp_g[a, b]
-  beta_pf <- bis_rp_g[a, b+1]
-  k_pf <- bis_rp_g[a, b+2]
-  mu_pf <- bis_rp_g[a, b+3]
-  n_pf <- bis_rp_g[a, b+4]
+  alpha_pf <- bis_rp_g2[a, b]
+  beta_pf <- bis_rp_g2[a, b+1]
+  k_pf <- bis_rp_g2[a, b+2]
+  mu_pf <- bis_rp_g2[a, b+3]
+  n_pf <- bis_rp_g2[a, b+4]
   }
-
+#------------------------------------------------------------------------------
 # Empienza el ciclo for 2, que hara que para el mismo set de parametros se grafique dos veces, una para Amin/Smin y otra para Amax/Smax. Esto con el fin de encontrar la distribucion estacionaria mas rapido             
    for (d in seq_along(variable_for2)) {
 # Variable que se utilizara para poner el numero total de ciclos(x) e.g. x = for1 * for2
@@ -95,8 +118,8 @@ suma_revision_s <- c()
      tn <- 0
       
 # if else para correr la mitad de los casos,e.g., en x_max_pf = 200000 y la otra mitad en 22000. Que corresponderia respectivamente a x1 y x2
-       if (e %% 2 != 0){x_max_pf <- 200000
-       } else {x_max_pf <- 240000
+       if (e %% 2 != 0){x_max_pf <- 270000
+       } else {x_max_pf <- 300000
        }
       
 # El # de reacciones (Ri) son 4: R1 (S → A), R2 (A → Ø), R3(A → S) R4 (S → Ø). Cada una da una ganancia / perdida de una molecula 
@@ -149,7 +172,6 @@ suma_revision_s <- c()
       }
         
 # Ya sabiendo que reaccion ocurrira, encontrar en que tiempo pasara Para esto encontrare tau; tau = 1/at * ln(1/alea1). Tau nos dira cuando sera la siguiente reaccion. Log(x) indica logaritmo natural y no log10. Despues de cada paso actualizo el tiempo, t = tn + tau
-        
 # Me interesa conocer el tiempo que paso el sistema en el estado "n" antes de pasar al estado "n + 1". Este tiempo es de nuevo tau Si el sistema empienza con A = 0, S = 0 y con t0 = 0 (estado n), cuando se de un paso en la caminata de Gillespie en el tiempo t1 = t0+tau, el sistema se actualiza a A = 1, S = 0 | A = 0 S = 1, i.e., no pueden ocurrir dos reacciones al mismo tiempo (en cualquier caso el sistema pasa al sistema n + 1). Si paso la sintesis de una molecula de A: A = 1, S = 0, entonces tomo la resta t1 - t0, que equivale a tau y asigno el tiempo al valor A = 0. Esto debido a que durante todo este tiempo, A se mantuvo en A = 0 y dio un salto a A = 1 en t = 1. El elemento del "vector_a_gi" que guardara esta diferencia es el primero, i.e., se puede saber a que elemento del vector se le debe asignar la resta, solo viendo que a/s_pf == "numero de elemento del vector", esto debido a que se cuenta desde 0. En este caso el elemento 1 del vector, guarda la resta para el estado A = 0. Si hay una degradacion de A/S, e.g., tenemos al sistema en el tiempo tn: A = 2 y S = 3 y en tn+1: A = 2 y S = 2, tau se guardara en S para el estado S = 3, que corresponde al elemento cuatro del "vector_s_gi" (se cuenta desde el 0), i.e. se puede saber a que elemento del vector se le debe asignar la resta solo sumandole + 2 a "a/s_pf", que es lo que se guarda en la variable "a/s_pf_b". Al final hago una sumatoria de las diferencias para a/s
         
 # Ciclos if...else donde el if externo es TRUE para un cambio de A y FALSE un cambio de S. Dentro de cada if..else externo para A y S hay otro if...else, donde es TRUE si hay una sintesis de A/S o es FALSE si hay una degradacion de A/S. El if..else mas externo indica si es el primer paso de la caminata de Gillespie (TRUE) o ya se ha dado un paso (FALSE) 
@@ -183,7 +205,7 @@ suma_revision_s <- c()
       
   } # END for3
     
-# Ya tengo x1 y x2 (obtenidas con el ciclo for3), ahora comparare si las distribuciones cambian, tomando en cuenta que x1 y x2 parten de los mismos parametros y del mismo valor min/max. Si x1 == x2 guardo las cadenas (se llego a la distribucion estacionaria). si x1 != x2, comparare con sucesivas xn > x2, con las funciones comp_cadenas / comp_cadenas2
+# Ya tengo x1 y x2 (obtenidas con el ciclo for3), ahora comparare si las distribuciones cambian, tomando en cuenta que x1 y x2 parten de los mismos parametros y del mismo valor min/max. Si x1 == x2 guardo las cadenas (se llego a la distribucion estacionaria)
 # Primero saco la sumatoria de las diferencias tanto para el vector A como para S, entre x1 y x2 para cada bin. Si esta sumatoria no sobrepasan cierto valor, dire que las distribuciones son semejantes
   resta_gi_a_pf <- c()
   resta_gi_s_pf <- c()
@@ -200,7 +222,7 @@ suma_revision_s <- c()
   suma_revision_a <- c(suma_revision_a, sum_a)
   suma_revision_s <- c(suma_revision_s, sum_s)
     
-    if (sum_a < 0.2 & sum_s < 0.2) {
+    if (sum_a < 0.1 & sum_s < 0.1) {
     igual <- "OK"   
     vector_igual_pf <- c(vector_igual_pf, igual)
     } else {
@@ -223,33 +245,100 @@ suma_revision_s <- c()
   }
  } # END for1
 
-# Solo falta eliminar los elementos vacios
-# FALTA GILLESPIE CON LOS CASOS MONOESTABLES
-# Guardando los datos que me interesan
-saveRDS(a_rp_bis_g, file = "Data/rp/a_rp_bis_g.rds")
-saveRDS(s_rp_bis_g, file = "Data/rp/s_rp_bis_g.rds")
-saveRDS(a_rp_bis_g2, file = "Data/rp/a_rp_bis_g2.rds")
-saveRDS(s_rp_bis_g2, file = "Data/rp/s_rp_bis_g2.rds")
-saveRDS(igual_rp_bis, file = "Data/rp/igual_rp_bis.rds")
-
-saveRDS(a_rp_mon_g, file = "Data/rp/a_rp_mon_g.rds")
-saveRDS(s_rp_mon_g, file = "Data/rp/s_rp_mon_g.rds")
-saveRDS(a_rp_mon_g2, file = "Data/rp/a_rp_mon_g2.rds")
-saveRDS(s_rp_mon_g2, file = "Data/rp/s_rp_mon_g2.rds")
-saveRDS(igual_rp_mon, file = "Data/rp/igual_rp_mon.rds")
-
 # No se llego a una distribucion estacionaria, al comparar t1 y t2. Me indica el numero de corrida donde paso esto
 indice_pf <- which(vector_igual_pf=="NO")
-vector_igual_pf[22]
-suma_revision_a[21]
 max(suma_revision_s)
 
-m <- modetest(mean_x1_x2_pf$`150`, mod0 = 1, method = "HH", B = 500)
-m <- modetest(z, mod0 = 1, method = "HH", B = 500)
+# Poniendo nombres a mi lista
+va <- max(seq_along(list_gi_a_pf))
+name1 <- rep("RP", times = va)
+name2 <- rep("Bi", times = va)
+name3 <- rep(c("Min", "Max"), each = 2, times = va/4)
+name4 <- rep(c("t1", "t2"), times = va/2)
+set_names <- rep(1:(va/4), each = 4)
+nombre <- c()
 
-# For para evaluar si una distribucion es unimodal o multimodal (el caso que me interesa mas es bimodal)
-nmodes2 <- c()
- for (i in seq_along(mean_x1_x2_pf)) {
- nmodes1 <- nmodes(mean_x1_x2_pf[,i], bw = bwRT)
- nmodes2 <- c(nmodes2, nmodes1[[1]])
+ for (i in seq_along(set_names)) {
+ nombre[i] <- paste0(name1[i],"_",name2[i],"_",name3[i],"_",name4[i],"_",       set_names[i])
  }
+
+names(list_gi_a_pf) <- nombre
+names(list_gi_s_pf) <- nombre
+names(list_gi_a_pf2) <- nombre
+names(list_gi_s_pf2) <- nombre
+
+# Guardando mi lista con todas mis caminatas, ya sea que alcanzaron la distribucion estacionaria o no
+saveRDS(list_gi_a_pf, file = "Data/rp/list_gi_a_rp.rds")
+saveRDS(list_gi_s_pf, file = "Data/rp/list_gi_s_rp.rds")
+saveRDS(vector_igual_pf, file = "Data/rp/vector_igual_rp.rds")
+
+# Eliminando los elementos vacios de las listas, i.e., las caminatas que no llegaron a la distribucion estacionaria
+list_gi_a_pf2 <- Filter(Negate(is.null), list_gi_a_pf2)
+list_gi_s_pf2 <- Filter(Negate(is.null), list_gi_s_pf2)
+
+# Guardo los casos donde se llego a la distribucion estacionaria
+saveRDS(list_gi_a_pf2, file = "Data/rp/list_gi_a_rp2.rds")
+saveRDS(list_gi_s_pf2, file = "Data/rp/list_gi_s_rp2.rds")
+
+# Poniendo los resultados como una matriz
+va2 <- max(seq_along(list_gi_a_pf2))
+matriz_a_rp <- matrix(ncol = va2, nrow = length(list_gi_a_pf2[[1]]))
+colnames(matriz_a_rp) <- names(list_gi_a_pf2)
+rownames(matriz_a_rp) <- c(0:299)
+
+# Pasando todo a una matriz
+ for (f in seq_along(list_gi_a_pf2)) {
+ matriz_a_rp[,f] <- list_gi_a_pf2[[f]]   
+ } 
+matriz_a_rp <- as.data.frame(matriz_a_rp)
+
+# Me quedo solo con las columnas t2
+matriz_a_rp <- matriz_a_rp %>% select(contains("t2"))
+
+# Pero solo aplicare la distancia de Hellinger, si las caminatas son Min y Max para el mismo conjunto de parametros, esto se cumple si Min y Max siempre se alternan
+ab <- colnames(matriz_a_rp)
+# Extraer Min o Max de cada elemento
+tipo <- sub(".*_(Min|Max)_.*", "\\1", ab)
+# Comprobar que todos alternan
+resultado <- all(tipo[-1] != tipo[-length(tipo)])
+
+# La transpuesta de la matriz, para que se clasifiquen por modelo y no por renglon (Checar esto haciendo el clustering)
+matriz_a_rp <- t(matriz_a_rp)
+
+# Hago la distancia de Hellinger para comparar los valores entre min_t2 y max_t2, esto a sugerencia de Moises que cuestiono si no fabrico bimodalidad al juntar dos graficas unimodales. Las columnas ya suman 1, asi que puedo aplicar la distancia directamente. Solo me quedare con las caminatas que no den, e.g. un valor de Hellinger de 0 (lo que significa que no comparten regiones en comun y son dos distribuciones unimodales). 
+# Distancia de Hellinger
+hellinger <- function(p, q) {
+  sqrt(sum((sqrt(p) - sqrt(q))^2)) / sqrt(2)
+}
+
+# Sacando la distancia de Hellinger por pares de matriz_a_rp, i.e., entre las caminatas min y max del mismo set de parametros
+matriz_a_rp <- as.data.frame(matriz_a_rp)
+matriz_a_rp2 <- matriz_a_rp
+long <- ncol(matriz_a_rp2)/2
+helli_v <- c()
+ 
+ for (i in 1:long) {
+ pares <- matriz_a_rp2[,1:2]
+ indicesf <- c()
+# Elimino los ceros que pone mi algoritmo  
+    for (i in 1:ncol(pares)) {
+    col <- pares[,i]
+    indices <- which(col != 0)
+    ultimo_indice <- tail(indices, 1)
+    ultimo_valor <- col[ultimo_indice]
+    indicesf <- c(indicesf, ultimo_indice)
+    }
+# Corto el dataset en el renglon que me de la siguiente linea menos 1
+ corte <- max(indicesf)-1
+ pares <- pares[1:corte,]
+# Calculo la distancia de Hellinger   
+ par1 <- pares[,1]
+ par2 <- pares[,2]
+ helli <- hellinger(par1,par2)
+ helli_v <- c(helli_v, helli)
+# Quitando las dos primeras columnas para que se recorran las comparaciones
+ matriz_a_rp2 <- matriz_a_rp2[,-c(1,2)]
+ }
+
+# Falta establecer un criterio de cual es el valor de Hellinger a partir del cual diga que dos distribuciones son distintas
+
