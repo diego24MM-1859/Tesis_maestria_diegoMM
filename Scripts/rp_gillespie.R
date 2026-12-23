@@ -36,31 +36,28 @@ p_rp_pca$`K Log10` <- 10^(p_rp_pca$`K Log10`)
 p_rp_pca$`μ Log10` <- 10^(p_rp_pca$`μ Log10`)
 colnames(p_rp_pca) <- c("Alpha", "Beta", "K", "Mu", "n", "Estabilidad")
 
-# Primero correre los casos biestables y luego los monoestables, para no sobrecargar mi computadora
+# Separando los casos biestables de los monoestables 
 bis_rp_g <- dplyr::filter(p_rp_pca, Estabilidad == "Biestable")
 mono_rp_g <- dplyr::filter(p_rp_pca, Estabilidad == "Monoestable")
 
-# Tardaria cerca de un mes en correr todos los casos, voy a correr 60 000 caminatas, i.e., 20 000 por cada modelo. Donde para el modelo de retroalimentacion positiva e hibrido, seran 10 000 caminatas monoestables y   10 000 biestables
+# Tardaria cerca de un mes en correr todos los casos, por eso solo voy a correr 60 000 caminatas, i.e., 20 000 por cada modelo. Donde para el modelo de retroalimentacion positiva e hibrido, seran 10 000 caminatas monoestables y   10 000 biestables
 rand_mono <- sample(1:nrow(mono_rp_g),10000, replace = FALSE)
 rand_bis <- sample(1:nrow(bis_rp_g),10000, replace = FALSE)
 mono_rp_g2 <- mono_rp_g[rand_mono,]
 bis_rp_g2 <- bis_rp_g[rand_bis,]
+rp_subset <- rbind(mono_rp_g2,bis_rp_g2)
+saveRDS(rp_subset, file = "Data/rp/rp_subset.rds")
 
 # Poniendo el valor que indicara cuantas veces se corre el ciclo for1 sin contar las iteraciones debidas al ciclo for2. Igualmente  para ponerle el nombre a las graficas y guardarlas
-variablefor <- 1:60 # Prueba para la distancia de Hellinger entre caminatas
-variablefor <- 1:nrow(mono_rp_g2)
+variablefor <- 1:nrow(rp_subset)
 sum_a <- c()
 sum_s <- c()
 s_pf_b <- 0
 gamma_pf <- 1
 
-# Casos mono
-a_pf_max <- round((max(mono_rp_g2$Beta)) / gamma_pf, 0)
-s_pf_max <- round((max(mono_rp_g2$Mu) * max(mono_rp_g2$Beta)) / gamma_pf)
-
-# Casos bis
-a_pf_max <- round((max(bis_rp_g2$Beta)) / gamma_pf, 0)
-s_pf_max <- round((max(bis_rp_g2$Mu) * max(bis_rp_g2$Beta)) / gamma_pf)
+# Valores maximos de A y S
+a_pf_max <- round((max(rp_subset$Beta)) / gamma_pf, 0)
+s_pf_max <- round((max(rp_subset$Mu) * max(rp_subset$Beta)) / gamma_pf)
 
 suma_revision_a <- c()
 suma_revision_s <- c()
@@ -72,23 +69,13 @@ suma_revision_s <- c()
    print(a)
    }  
    
-#------------------------------------------------------------------------------ SOLO DEJAR UNO DE LOS SIGUIENTES DOS CICLOS FOR EJECUTANDOSE, DEPENDIENDO SI MUESTREO CASOS MONOESTABLES O BIESTABLES
-#------------------------------------------------------------------------------
-# Ciclo for donde escojo los parametros que dieron casos monoestables
-#  for (b in 1) {
-#  alpha_pf <- mono_rp_g2[a, b]
-#  beta_pf <- mono_rp_g2[a, b+1]
-#  k_pf <- mono_rp_g2[a, b+2]
-#  mu_pf <- mono_rp_g2[a, b+3]
-#  n_pf <- mono_rp_g2[a, b+4]
-#  }
 # Ciclo for donde escojo los parametros que dieron casos biestables en el script rp_analisis_num
   for (b in 1) {
-  alpha_pf <- bis_rp_g2[a, b]
-  beta_pf <- bis_rp_g2[a, b+1]
-  k_pf <- bis_rp_g2[a, b+2]
-  mu_pf <- bis_rp_g2[a, b+3]
-  n_pf <- bis_rp_g2[a, b+4]
+  alpha_pf <- rp_subset[a, b]
+  beta_pf <- rp_subset[a, b+1]
+  k_pf <- rp_subset[a, b+2]
+  mu_pf <- rp_subset[a, b+3]
+  n_pf <- rp_subset[a, b+4]
   }
 #------------------------------------------------------------------------------
 # Empienza el ciclo for 2, que hara que para el mismo set de parametros se grafique dos veces, una para Amin/Smin y otra para Amax/Smax. Esto con el fin de encontrar la distribucion estacionaria mas rapido             
@@ -252,14 +239,14 @@ max(suma_revision_s)
 # Poniendo nombres a mi lista
 va <- max(seq_along(list_gi_a_pf))
 name1 <- rep("RP", times = va)
-name2 <- rep("Bi", times = va)
+name2 <- rep(c("Mon","Bis"), each = va/2)
+set_names <- rep(1:(va/4), each = 4)
 name3 <- rep(c("Min", "Max"), each = 2, times = va/4)
 name4 <- rep(c("t1", "t2"), times = va/2)
-set_names <- rep(1:(va/4), each = 4)
 nombre <- c()
 
  for (i in seq_along(set_names)) {
- nombre[i] <- paste0(name1[i],"_",name2[i],"_",name3[i],"_",name4[i],"_",       set_names[i])
+ nombre[i] <- paste0(name1[i],"_",name2[i],"_",set_name[i],"_",name3[i],"_",    name4[i])
  }
 
 names(list_gi_a_pf) <- nombre
@@ -302,9 +289,6 @@ tipo <- sub(".*_(Min|Max)_.*", "\\1", ab)
 # Comprobar que todos alternan
 resultado <- all(tipo[-1] != tipo[-length(tipo)])
 
-# La transpuesta de la matriz, para que se clasifiquen por modelo y no por renglon (Checar esto haciendo el clustering)
-matriz_a_rp <- t(matriz_a_rp)
-
 # Hago la distancia de Hellinger para comparar los valores entre min_t2 y max_t2, esto a sugerencia de Moises que cuestiono si no fabrico bimodalidad al juntar dos graficas unimodales. Las columnas ya suman 1, asi que puedo aplicar la distancia directamente. Solo me quedare con las caminatas que no den, e.g. un valor de Hellinger de 0 (lo que significa que no comparten regiones en comun y son dos distribuciones unimodales). 
 # Distancia de Hellinger
 hellinger <- function(p, q) {
@@ -341,4 +325,5 @@ helli_v <- c()
  }
 
 # Falta establecer un criterio de cual es el valor de Hellinger a partir del cual diga que dos distribuciones son distintas
+indice_h <- which(helli_v>=0.3)
 
