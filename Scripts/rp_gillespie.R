@@ -2,7 +2,6 @@
 # librerias utilizadas:
 library(tidyverse) # Para graficar
 library(vegan) # Distancia Hellinger
-
 # Algoritmo:
 # Guardar el resultado de los ciclos for en varias list
 igualdad_pf <- c()
@@ -21,10 +20,8 @@ conteo_pf_for2 <- c(0)
 conteo_pf_for3 <- c(0)
 variable_for2 <- 1:2
 variable_for3 <- 1:2
-
 # Parametro fijo
 gamma_pf <- 1
-
 # Numero de semilla
 set.seed(73503)
 
@@ -47,6 +44,7 @@ mono_rp_g2 <- mono_rp_g[rand_mono,]
 bis_rp_g2 <- bis_rp_g[rand_bis,]
 rp_subset <- rbind(mono_rp_g2,bis_rp_g2)
 saveRDS(rp_subset, file = "Data/rp/rp_subset.rds")
+rp_subset <- readRDS("~/Rstudio projects/Tesis_maestria_diegoMM/Data/rp/rp_subset.rds")
 
 # Poniendo el valor que indicara cuantas veces se corre el ciclo for1 sin contar las iteraciones debidas al ciclo for2. Igualmente  para ponerle el nombre a las graficas y guardarlas
 variablefor <- 1:nrow(rp_subset)
@@ -54,18 +52,16 @@ sum_a <- c()
 sum_s <- c()
 s_pf_b <- 0
 gamma_pf <- 1
-
 # Valores maximos de A y S
 a_pf_max <- round((max(rp_subset$Beta)) / gamma_pf, 0)
 s_pf_max <- round((max(rp_subset$Mu) * max(rp_subset$Beta)) / gamma_pf)
-
 suma_revision_a <- c()
 suma_revision_s <- c()
 
 # Inicia el ciclo for 1, para dar n corridas iguales a la longitud de la variablefor
  for (a in seq_along(variablefor)) {
 # Otra diferencia es que ahora no comparare t1 y t2 para saber si se llego a la distribucion estacionaria, sino el numero de eventos, e.g comparar la distribucion cuando se llegue a 10 000 eventos Vs cuando se llegue a 12 000 eventos
-   if (a==100 | a==500 | a==1000 | a==1500 | a==2000 | a==4000 | a==6000|         a==8000 | a==10000 | a==15000 | a==20000 | a==25000 | a==30000 | a==35000 |    a== 40000 | a==45000 | a==48000) {
+   if (a==50 | a==100 | a==200 | a==500 | a==1000 | a==2000 | a==4000|            a==6000 | a==8000 | a==10000 | a==13000 | a==16000 | a==19000 | a==19500) {
    print(a)
    }  
    
@@ -209,7 +205,7 @@ suma_revision_s <- c()
   suma_revision_a <- c(suma_revision_a, sum_a)
   suma_revision_s <- c(suma_revision_s, sum_s)
     
-    if (sum_a < 0.1 & sum_s < 0.1) {
+    if (sum_a < 0.25 & sum_s < 0.25) {
     igual <- "OK"   
     vector_igual_pf <- c(vector_igual_pf, igual)
     } else {
@@ -240,7 +236,7 @@ max(suma_revision_s)
 va <- max(seq_along(list_gi_a_pf))
 name1 <- rep("RP", times = va)
 name2 <- rep(c("Mon","Bis"), each = va/2)
-set_names <- rep(1:(va/4), each = 4)
+set_name <- rep(1:(va/4), each = 4)
 name3 <- rep(c("Min", "Max"), each = 2, times = va/4)
 name4 <- rep(c("t1", "t2"), times = va/2)
 nombre <- c()
@@ -267,6 +263,8 @@ list_gi_s_pf2 <- Filter(Negate(is.null), list_gi_s_pf2)
 saveRDS(list_gi_a_pf2, file = "Data/rp/list_gi_a_rp2.rds")
 saveRDS(list_gi_s_pf2, file = "Data/rp/list_gi_s_rp2.rds")
 
+#------------------------------------------------------------------------------A
+#------------------------------------------------------------------------------
 # Poniendo los resultados como una matriz
 va2 <- max(seq_along(list_gi_a_pf2))
 matriz_a_rp <- matrix(ncol = va2, nrow = length(list_gi_a_pf2[[1]]))
@@ -286,7 +284,7 @@ matriz_a_rp <- matriz_a_rp %>% select(contains("t2"))
 ab <- colnames(matriz_a_rp)
 # Extraer Min o Max de cada elemento
 tipo <- sub(".*_(Min|Max)_.*", "\\1", ab)
-# Comprobar que todos alternan
+# Comprobar que todos alternan, si da TRUE todos los elementos alternan
 resultado <- all(tipo[-1] != tipo[-length(tipo)])
 
 # Hago la distancia de Hellinger para comparar los valores entre min_t2 y max_t2, esto a sugerencia de Moises que cuestiono si no fabrico bimodalidad al juntar dos graficas unimodales. Las columnas ya suman 1, asi que puedo aplicar la distancia directamente. Solo me quedare con las caminatas que no den, e.g. un valor de Hellinger de 0 (lo que significa que no comparten regiones en comun y son dos distribuciones unimodales). 
@@ -324,6 +322,142 @@ helli_v <- c()
  matriz_a_rp2 <- matriz_a_rp2[,-c(1,2)]
  }
 
-# Falta establecer un criterio de cual es el valor de Hellinger a partir del cual diga que dos distribuciones son distintas
-indice_h <- which(helli_v>=0.3)
+# Escogi el criterio de que solo se eliminaran las caminatas cuya distancia de Hellinger es mayor a 0.25
+indice_h_rp <- which(helli_v>=0.25)
+# Solo multiplico indice_h_rp * 2 y obtengo la columna Max_t2, para Min_t2 solo resto 1 a indice_h_rp * 2
+plot(matriz_a_rp[,33674], type = "l", col = "red", xlab = "Bin", ylab = "A")
+lines(matriz_a_rp[,33673],type = "l", col = "blue")
+# Quitando los elementos
+no1 <- indice_h_rp[1]*2
+no2 <- no1 - 1
+no3 <- indice_h_rp[2]*2
+no4 <- no3 - 1
+matriz_a_rp <- matriz_a_rp[,-c(no1,no2,no3,no4)]
 
+# Calculo la media entre Min y Max para cada set de parametros solo para los casos donde el comportamiento en el valor min fue similar en el max (helli menor a 0.25). Por lo que de 4 corridas para un mismo set de parametros, solo conservo 1
+matriz_a_rp_f <- matrix(data = NA,nrow = nrow(matriz_a_rp), ncol = (max(seq_along(matriz_a_rp)))/2)
+ab <- 1:nrow(matriz_a_rp)
+matriz_a_rp2 <- matriz_a_rp
+ 
+ for (j in seq_along(matriz_a_rp_f)) {
+   for (i in seq_along(ab)) {
+   matriz_a_rp_f[i,j] <- (matriz_a_rp2[i,1] + matriz_a_rp2[i,2])/2
+   }
+ matriz_a_rp2 <- matriz_a_rp2[,-c(1,2)] 
+ }
+matriz_a_rp_f <- as.data.frame(matriz_a_rp_f)
+
+# Saco cuantas columnas de matriz_a_rp son monoestables o biestables
+n_mon <- sum(grepl("Mon", names(matriz_a_rp), ignore.case = TRUE))
+n_bis <- sum(grepl("Bis", names(matriz_a_rp), ignore.case = TRUE))
+# Como matriz_a_rp_f tiene la mitad de columnas, solo divido este numero por 2 y obtengo cuantas columnas son monoestables o biestables
+n_mon2 <- n_mon/2
+n_bis2 <- n_bis/2
+mon_cases <- rep("Mon", n_mon2)
+bis_cases <- rep("Bis", n_bis2)
+names_rp <- c(mon_cases,bis_cases)
+numero_c <- 1:ncol(matriz_a_rp_f)
+names_rp_f <- c()
+ 
+ for (i in seq_along(numero_c)) {
+ names_rp_f[i] <- paste0(names_rp[i],"_",numero_c[i]) 
+ }
+
+colnames(matriz_a_rp_f) <- names_rp_f
+rownames(matriz_a_rp_f) <- 0:299
+# Guardando la matriz_a_rp
+saveRDS(matriz_a_rp_f, file = "~/Rstudio projects/Tesis_maestria_diegoMM/Data/rp/matriz_a_rp_f.rds")
+
+#------------------------------------------------------------------------------S
+#------------------------------------------------------------------------------
+matriz_s_rp <- matrix(ncol = va2, nrow = length(list_gi_s_pf2[[1]]))
+colnames(matriz_s_rp) <- names(list_gi_s_pf2)
+rownames(matriz_s_rp) <- c(0:119)
+
+# Pasando todo a una matriz
+ for (f in seq_along(list_gi_s_pf2)) {
+ matriz_s_rp[,f] <- list_gi_s_pf2[[f]]   
+ } 
+matriz_s_rp <- as.data.frame(matriz_s_rp)
+
+# Me quedo solo con las columnas t2
+matriz_s_rp <- matriz_s_rp %>% select(contains("t2"))
+
+# Pero solo aplicare la distancia de Hellinger, si las caminatas son Min y Max para el mismo conjunto de parametros, esto se cumple si Min y Max siempre se alternan
+ab <- colnames(matriz_s_rp)
+# Extraer Min o Max de cada elemento
+tipo <- sub(".*_(Min|Max)_.*", "\\1", ab)
+# Comprobar que todos alternan, si da TRUE todos los elementos alternan
+resultado <- all(tipo[-1] != tipo[-length(tipo)])
+
+# Sacando la distancia de Hellinger por pares de matriz_a_rp, i.e., entre las caminatas min y max del mismo set de parametros
+matriz_s_rp2 <- matriz_s_rp
+long <- ncol(matriz_s_rp2)/2
+helli_v <- c()
+
+ for (i in 1:long) {
+ pares <- matriz_s_rp2[,1:2]
+ indicesf <- c()
+# Elimino los ceros que pone mi algoritmo  
+   for (i in 1:ncol(pares)) {
+   col <- pares[,i]
+   indices <- which(col != 0)
+   ultimo_indice <- tail(indices, 1)
+   ultimo_valor <- col[ultimo_indice]
+   indicesf <- c(indicesf, ultimo_indice)
+   }
+# Corto el dataset en el renglon que me de la siguiente linea menos 1
+ corte <- max(indicesf)-1
+ pares <- pares[1:corte,]
+# Calculo la distancia de Hellinger   
+ par1 <- pares[,1]
+ par2 <- pares[,2]
+ helli <- hellinger(par1,par2)
+ helli_v <- c(helli_v, helli)
+# Quitando las dos primeras columnas para que se recorran las comparaciones
+ matriz_s_rp2 <- matriz_s_rp2[,-c(1,2)]
+ }
+
+# Escogi el criterio de que solo se eliminaran las caminatas cuya distancia de Hellinger es mayor a 0.25
+indice_h_rp <- which(helli_v>=0.25)
+# Solo multiplico indice_h_rp * 2 y obtengo la columna Max_t2, para Min_t2 solo resto 1 a indice_h_rp * 2
+plot(matriz_s_rp[,23507], type = "l", col = "red", xlab = "Bin", ylab = "S")
+lines(matriz_s_rp[,23508],type = "l", col = "blue")
+# Quitando los elementos
+no1 <- indice_h_rp[1]*2
+no2 <- no1 - 1
+matriz_s_rp <- matriz_s_rp[,-c(no1,no2)]
+
+# Calculo la media entre Min y Max para cada set de parametros solo para los casos donde el comportamiento en el valor min fue similar en el max (helli menor a 0.25). Por lo que de 4 corridas para un mismo set de parametros, solo conservo 1
+matriz_s_rp_f <- matrix(data = NA,nrow = nrow(matriz_s_rp), ncol = (max(seq_along(matriz_s_rp)))/2)
+ab <- 1:nrow(matriz_s_rp)
+matriz_s_rp2 <- matriz_s_rp
+
+ for (j in seq_along(matriz_s_rp_f)) {
+   for (i in seq_along(ab)) {
+   matriz_s_rp_f[i,j] <- (matriz_s_rp2[i,1] + matriz_s_rp2[i,2])/2
+   }
+ matriz_s_rp2 <- matriz_s_rp2[,-c(1,2)] 
+ }
+matriz_s_rp_f <- as.data.frame(matriz_s_rp_f)
+
+# Saco cuantas columnas de matriz_a_rp son monoestables o biestables
+n_mon <- sum(grepl("Mon", names(matriz_s_rp), ignore.case = TRUE))
+n_bis <- sum(grepl("Bis", names(matriz_s_rp), ignore.case = TRUE))
+# Como matriz_a_rp_f tiene la mitad de columnas, solo divido este numero por 2 y obtengo cuantas columnas son monoestables o biestables
+n_mon2 <- n_mon/2
+n_bis2 <- n_bis/2
+mon_cases <- rep("Mon", n_mon2)
+bis_cases <- rep("Bis", n_bis2)
+names_rp <- c(mon_cases,bis_cases)
+numero_c <- 1:ncol(matriz_s_rp_f)
+names_rp_f <- c()
+
+ for (i in seq_along(numero_c)) {
+ names_rp_f[i] <- paste0(names_rp[i],"_",numero_c[i]) 
+ }
+
+colnames(matriz_s_rp_f) <- names_rp_f
+rownames(matriz_s_rp_f) <- 0:119
+# Guardando la matriz_a_rp
+saveRDS(matriz_s_rp_f, file = "~/Rstudio projects/Tesis_maestria_diegoMM/Data/rp/matriz_s_rp_f.rds")
