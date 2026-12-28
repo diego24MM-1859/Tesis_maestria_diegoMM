@@ -284,9 +284,7 @@ p_rp_pca <- rbind(p_mono_rp2, p_bis_rp)
 p_rp_pca$`β Log10` <- 10^(p_rp_pca$`β Log10`)
 p_rp_pca$`K Log10` <- 10^(p_rp_pca$`K Log10`)
 p_rp_pca$`μ Log10` <- 10^(p_rp_pca$`μ Log10`)
-colnames(p_h_pca) <- c("α","β","δ","K","μ","n","Estabilidad")
-
-a <- c("α", "β Log10", "K Log10", "μ Log10", "n")
+colnames(p_rp_pca) <- c("α","β","K","μ","n","Estabilidad")
 
 # Funcion para poner los histogramas sin area
 my_density <- function(data, mapping){
@@ -328,7 +326,7 @@ ggpairs_rp_pca
 # Para ver con mas detalle las diferencias en el boxplot para PC1 donde se separan mejor las 2 clases
 ggplot(datos_proy_pca, aes(x = Estabilidad, y = PC1)) +
   geom_boxplot(aes(fill = Estabilidad)) +
-  labs(title = "Boxplot PCs",
+  labs(title = "Boxplot PC1",
        x = "Estabilidad",
        y = "PC1") +
   theme_minimal()
