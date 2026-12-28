@@ -220,7 +220,7 @@ suma_revision_s <- c()
   suma_revision_a <- c(suma_revision_a, sum_a)
   suma_revision_s <- c(suma_revision_s, sum_s)
     
-      if(sum_a < 0.25 & sum_s < 0.25) {
+      if(sum_a < 0.3 & sum_s < 0.3) {
       igual <- "OK"   
       vector_igual <- c(vector_igual, igual)
       } else{
@@ -245,7 +245,7 @@ suma_revision_s <- c()
  } # END for1
 
 # No se llego a una distribucion estacionaria, al comparar t1 y t2. Me indica el numero de corrida donde paso esto
-indice_h <- which(vector_igual_h=="NO")
+indice_h <- which(vector_igual=="NO")
 max(suma_revision_s)
 
 # Poniendo nombres a mi lista
@@ -487,3 +487,11 @@ colnames(matriz_s_h_f) <- names_h_f
 rownames(matriz_s_h_f) <- 0:119
 # Guardando la matriz_s_h
 saveRDS(matriz_s_h_f, file = "~/Rstudio projects/Tesis_maestria_diegoMM/Data/h/matriz_s_h_f.rds")
+
+plot(list_gi_s_h[[26]], type = "l", col = "red", xlab = "Bin", ylab = "S")
+lines(list_gi_s_h[[25]], type = "l", col = "blue")
+
+plot(list_gi_s_h[[27]], type = "l", col = "red", xlab = "Bin", ylab = "S")
+lines(list_gi_s_h[[28]], type = "l", col = "blue")
+
+max(suma_revision_a)

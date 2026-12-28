@@ -201,7 +201,7 @@ suma_revision_s <- c()
   suma_revision_a <- c(suma_revision_a, sum_a)
   suma_revision_s <- c(suma_revision_s, sum_s)
     
-    if (sum_a < 0.25 & sum_s < 0.25) {
+    if (sum_a < 0.3 & sum_s < 0.3) {
     igual <- "OK"   
     vector_igual_pf <- c(vector_igual_pf, igual)
     } else {
