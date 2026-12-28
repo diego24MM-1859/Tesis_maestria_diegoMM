@@ -27,11 +27,6 @@ set.seed(73503)
 
 # Cargando la matriz de parametros que utilize para el PCA, esta tiene la mitad de casos monoestables y la mitad biestables
 p_rp_pca <- readRDS("~/Rstudio projects/Tesis_maestria_diegoMM/Data/rp/p_rp_pca.rds")
-# Dataset con los parametros sin escala logaritmica
-p_rp_pca$`β Log10` <- 10^(p_rp_pca$`β Log10`)
-p_rp_pca$`K Log10` <- 10^(p_rp_pca$`K Log10`)
-p_rp_pca$`μ Log10` <- 10^(p_rp_pca$`μ Log10`)
-colnames(p_rp_pca) <- c("Alpha", "Beta", "K", "Mu", "n", "Estabilidad")
 
 # Separando los casos biestables de los monoestables 
 bis_rp_g <- dplyr::filter(p_rp_pca, Estabilidad == "Biestable")
@@ -464,5 +459,5 @@ names_rp_f <- c()
 
 colnames(matriz_s_rp_f) <- names_rp_f
 rownames(matriz_s_rp_f) <- 0:119
-# Guardando la matriz_a_rp
+# Guardando la matriz_s_rp
 saveRDS(matriz_s_rp_f, file = "~/Rstudio projects/Tesis_maestria_diegoMM/Data/rp/matriz_s_rp_f.rds")

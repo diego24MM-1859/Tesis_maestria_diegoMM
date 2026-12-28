@@ -38,12 +38,6 @@ set.seed(73503)
 
 # Cargando la matriz de parametros que utilize para el PCA, esta tiene la mitad de casos monoestables y la mitad biestables
 p_h_pca <- readRDS("~/Rstudio projects/Tesis_maestria_diegoMM/Data/h/p_h_pca.rds")
-# Dataset con los parametros sin escala logaritmica
-p_h_pca$`β Log10` <- 10^(p_h_pca$`β Log10`)
-p_h_pca$`δ Log10` <- 10^(p_h_pca$`δ Log10`)
-p_h_pca$`K Log10` <- 10^(p_h_pca$`K Log10`)
-p_h_pca$`μ Log10` <- 10^(p_h_pca$`μ Log10`)
-colnames(p_h_pca) <- c("Alpha","Beta","Delta","K","Mu","n","Estabilidad")
 
 # Separando los casos biestables de los monoestables 
 bis_h_g <- dplyr::filter(p_h_pca, Estabilidad == "Biestable")
@@ -59,7 +53,7 @@ saveRDS(h_subset, file = "Data/h/h_subset.rds")
 h_subset <- readRDS("~/Rstudio projects/Tesis_maestria_diegoMM/Data/h/h_subset.rds")
 
 # Vector que va a tener los bins, de acuerdo al numero minimo / maximo posible de A
-a_h_max <- round((max(h_subset$Beta)) / gamma_h, 0)
+a_h_max <- round((max(h_subset$β)) / gamma_h, 0)
 
 # Poniendo el valor que indicara cuantas veces se corre el ciclo for1 sin contar las iteraciones debidas al ciclo for2. Igualmente  para ponerle el nombre a las graficas y guardarlas
 variablefor <- 1:nrow(h_subset)
@@ -263,9 +257,9 @@ name3 <- rep(c("Min", "Max"), each = 2, times = va/4)
 name4 <- rep(c("t1", "t2"), times = va/2)
 nombre <- c()
 
-for (i in seq_along(set_names)) {
-  nombre[i] <- paste0(name1[i],"_",name2[i],"_",set_name[i],"_",name3[i],"_",    name4[i])
-}
+ for (i in seq_along(set_names)) {
+ nombre[i] <- paste0(name1[i],"_",name2[i],"_",set_name[i],"_",name3[i],"_",    name4[i])
+ }
 
 names(list_gi_a_h) <- nombre
 names(list_gi_s_h) <- nombre
@@ -315,7 +309,7 @@ hellinger <- function(p, q) {
   sqrt(sum((sqrt(p) - sqrt(q))^2)) / sqrt(2)
   }
 
-# Sacando la distancia de Hellinger por pares de matriz_a_rp, i.e., entre las caminatas min y max del mismo set de parametros
+# Sacando la distancia de Hellinger por pares de matriz_a_h, i.e., entre las caminatas min y max del mismo set de parametros
 matriz_a_h <- as.data.frame(matriz_a_h)
 matriz_a_h2 <- matriz_a_h
 long <- ncol(matriz_a_h2)/2
@@ -375,7 +369,7 @@ matriz_a_h_f <- as.data.frame(matriz_a_h_f)
 # Saco cuantas columnas de matriz_a_rp son monoestables o biestables
 n_mon <- sum(grepl("Mon", names(matriz_a_h), ignore.case = TRUE))
 n_bis <- sum(grepl("Bis", names(matriz_a_h), ignore.case = TRUE))
-# Como matriz_a_rp_f tiene la mitad de columnas, solo divido este numero por 2 y obtengo cuantas columnas son monoestables o biestables
+# Como matriz_a_h_f tiene la mitad de columnas, solo divido este numero por 2 y obtengo cuantas columnas son monoestables o biestables
 n_mon2 <- n_mon/2
 n_bis2 <- n_bis/2
 modelo1 <- ncol(matriz_a_h_f)
@@ -392,19 +386,104 @@ names_h_f <- c()
 
 colnames(matriz_a_h_f) <- names_h_f
 rownames(matriz_a_h_f) <- 0:299
-# Guardando la matriz_a_rp
-saveRDS(matriz_a_rp_f, file = "~/Rstudio projects/Tesis_maestria_diegoMM/Data/rp/matriz_a_rp_f.rds")
+# Guardando la matriz_a_h
+saveRDS(matriz_a_h_f, file = "~/Rstudio projects/Tesis_maestria_diegoMM/Data/h/matriz_a_h_f.rds")
 
-
-#------------------------------------------------------------------------------ De aqui a abajo empienza la version vieja
+#------------------------------------------------------------------------------S
 #------------------------------------------------------------------------------
-# Solo falta eliminar los elementos vacios en list_gi_a_h2 y agregar los ultimos 4 elementos de list_gi_a_h a list_gi_a_h2
-# Guardando los datos que me interesan
-saveRDS(list_gi_a_h, file = "Data/H/list_gi_a_h.rds")
-saveRDS(list_gi_s_h, file = "Data/H/list_gi_s_h.rds")
-saveRDS(list_gi_a_h2, file = "Data/H/list_gi_a_h2.rds")
-saveRDS(list_gi_s_h2, file = "Data/H/list_gi_s_h2.rds")
-saveRDS(vector_igual, file = "Data/H/vector_igual.rds")
+matriz_s_h <- matrix(ncol = va2, nrow = length(list_gi_s_h2[[1]]))
+colnames(matriz_s_h) <- names(list_gi_s_h2)
+rownames(matriz_s_h) <- c(0:119)
 
-# No se llego a una distribucion estacionaria, al comparar t1 y t2. Me indica el numero de corrida donde paso esto
-indice_h <- which(vector_igual=="NO")
+# Pasando todo a una matriz
+ for (f in seq_along(list_gi_s_h2)) {
+ matriz_s_h[,f] <- list_gi_s_h2[[f]]   
+ } 
+matriz_s_h <- as.data.frame(matriz_s_h)
+
+# Me quedo solo con las columnas t2
+matriz_s_h <- matriz_s_h %>% select(contains("t2"))
+
+# Pero solo aplicare la distancia de Hellinger, si las caminatas son Min y Max para el mismo conjunto de parametros, esto se cumple si Min y Max siempre se alternan
+ab <- colnames(matriz_s_h)
+# Extraer Min o Max de cada elemento
+tipo <- sub(".*_(Min|Max)_.*", "\\1", ab)
+# Comprobar que todos alternan, si da TRUE todos los elementos alternan
+resultado <- all(tipo[-1] != tipo[-length(tipo)])
+
+# Sacando la distancia de Hellinger por pares de matriz_s_h, i.e., entre las caminatas min y max del mismo set de parametros
+matriz_s_h2 <- matriz_s_h
+long <- ncol(matriz_s_h2)/2
+helli_v <- c()
+
+ for (i in 1:long) {
+ pares <- matriz_s_h2[,1:2]
+ indicesf <- c()
+# Elimino los ceros que pone mi algoritmo  
+   for (i in 1:ncol(pares)) {
+   col <- pares[,i]
+   indices <- which(col != 0)
+   ultimo_indice <- tail(indices, 1)
+   ultimo_valor <- col[ultimo_indice]
+   indicesf <- c(indicesf, ultimo_indice)
+   }
+# Corto el dataset en el renglon que me de la siguiente linea menos 1
+ corte <- max(indicesf)-1
+ pares <- pares[1:corte,]
+# Calculo la distancia de Hellinger   
+ par1 <- pares[,1]
+ par2 <- pares[,2]
+ helli <- hellinger(par1,par2)
+ helli_v <- c(helli_v, helli)
+# Quitando las dos primeras columnas para que se recorran las comparaciones
+ matriz_s_h2 <- matriz_s_h2[,-c(1,2)]
+ }
+
+# Escogi el criterio de que solo se eliminaran las caminatas cuya distancia de Hellinger es mayor a 0.25
+indice_h_h <- which(helli_v >= 0.25)
+#------------------------------------------------------------------------------
+# TENDRE QUE MODIFICAR ESTO DE ACUERDO A LO QUE ME RESULTE
+#------------------------------------------------------------------------------
+# Solo multiplico indice_h_h * 2 y obtengo la columna Max_t2, para Min_t2 solo resto 1 a indice_h_h * 2
+plot(matriz_s_h[,], type = "l", col = "red", xlab = "Bin", ylab = "S")
+lines(matriz_s_h[,],type = "l", col = "blue")
+# Quitando los elementos
+no1 <- indice_h_h[1]*2
+no2 <- no1 - 1
+matriz_s_h <- matriz_s_h[,-c(no1,no2)]
+
+# Calculo la media entre Min y Max para cada set de parametros solo para los casos donde el comportamiento en el valor min fue similar en el max (helli menor a 0.25). Por lo que de 4 corridas para un mismo set de parametros, solo conservo
+matriz_s_h_f <- matrix(data = NA,nrow = nrow(matriz_s_h), ncol = (max(seq_along(matriz_s_h)))/2)
+ab <- 1:nrow(matriz_s_h)
+matriz_s_h2 <- matriz_s_h
+
+ for (j in seq_along(matriz_s_h_f)) {
+   for (i in seq_along(ab)) {
+   matriz_s_h_f[i,j] <- (matriz_s_h2[i,1] + matriz_s_h2[i,2])/2
+   }
+ matriz_s_h2 <- matriz_s_h2[,-c(1,2)] 
+ }
+matriz_s_h_f <- as.data.frame(matriz_s_h_f)
+
+# Saco cuantas columnas de matriz_a_rp son monoestables o biestables
+n_mon <- sum(grepl("Mon", names(matriz_s_h), ignore.case = TRUE))
+n_bis <- sum(grepl("Bis", names(matriz_s_h), ignore.case = TRUE))
+# Como matriz_a_rp_f tiene la mitad de columnas, solo divido este numero por 2 y obtengo cuantas columnas son monoestables o biestables
+n_mon2 <- n_mon/2
+n_bis2 <- n_bis/2
+modelo1 <- ncol(matriz_s_h_f)
+modelo <- rep("H", modelo1)
+mon_cases <- rep("Mon", n_mon2)
+bis_cases <- rep("Bis", n_bis2)
+names_h <- c(mon_cases,bis_cases)
+numero_c <- 1:ncol(matriz_s_h_f)
+names_h_f <- c()
+
+ for (i in seq_along(numero_c)) {
+ names_h_f[i] <- paste0(modelo[i],"_",names_h[i],"_",numero_c[i]) 
+ }
+
+colnames(matriz_s_h_f) <- names_h_f
+rownames(matriz_s_h_f) <- 0:119
+# Guardando la matriz_s_h
+saveRDS(matriz_s_h_f, file = "~/Rstudio projects/Tesis_maestria_diegoMM/Data/h/matriz_s_h_f.rds")
