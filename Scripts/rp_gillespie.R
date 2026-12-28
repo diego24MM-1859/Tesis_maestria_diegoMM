@@ -38,8 +38,8 @@ bis_rp_g <- dplyr::filter(p_rp_pca, Estabilidad == "Biestable")
 mono_rp_g <- dplyr::filter(p_rp_pca, Estabilidad == "Monoestable")
 
 # Tardaria cerca de un mes en correr todos los casos, por eso solo voy a correr 60 000 caminatas, i.e., 20 000 por cada modelo. Donde para el modelo de retroalimentacion positiva e hibrido, seran 10 000 caminatas monoestables y   10 000 biestables
-rand_mono <- sample(1:nrow(mono_rp_g),10000, replace = FALSE)
-rand_bis <- sample(1:nrow(bis_rp_g),10000, replace = FALSE)
+rand_mono <- sample(1:nrow(mono_rp_g), 10000, replace = FALSE)
+rand_bis <- sample(1:nrow(bis_rp_g), 10000, replace = FALSE)
 mono_rp_g2 <- mono_rp_g[rand_mono,]
 bis_rp_g2 <- bis_rp_g[rand_bis,]
 rp_subset <- rbind(mono_rp_g2,bis_rp_g2)
@@ -52,6 +52,7 @@ sum_a <- c()
 sum_s <- c()
 s_pf_b <- 0
 gamma_pf <- 1
+
 # Valores maximos de A y S
 a_pf_max <- round((max(rp_subset$Beta)) / gamma_pf, 0)
 s_pf_max <- round((max(rp_subset$Mu) * max(rp_subset$Beta)) / gamma_pf)
@@ -59,19 +60,19 @@ suma_revision_a <- c()
 suma_revision_s <- c()
 
 # Inicia el ciclo for 1, para dar n corridas iguales a la longitud de la variablefor
- for (a in seq_along(variablefor)) {
 # Otra diferencia es que ahora no comparare t1 y t2 para saber si se llego a la distribucion estacionaria, sino el numero de eventos, e.g comparar la distribucion cuando se llegue a 10 000 eventos Vs cuando se llegue a 12 000 eventos
+ for (a in seq_along(variablefor)) {
    if (a==50 | a==100 | a==200 | a==500 | a==1000 | a==2000 | a==4000|            a==6000 | a==8000 | a==10000 | a==13000 | a==16000 | a==19000 | a==19500) {
    print(a)
    }  
    
 # Ciclo for donde escojo los parametros que dieron casos biestables en el script rp_analisis_num
   for (b in 1) {
-  alpha_pf <- rp_subset[a, b]
-  beta_pf <- rp_subset[a, b+1]
-  k_pf <- rp_subset[a, b+2]
-  mu_pf <- rp_subset[a, b+3]
-  n_pf <- rp_subset[a, b+4]
+  alpha_pf <- rp_subset[a,b]
+  beta_pf <- rp_subset[a,b+1]
+  k_pf <- rp_subset[a,b+2]
+  mu_pf <- rp_subset[a,b+3]
+  n_pf <- rp_subset[a,b+4]
   }
 #------------------------------------------------------------------------------
 # Empienza el ciclo for 2, que hara que para el mismo set de parametros se grafique dos veces, una para Amin/Smin y otra para Amax/Smax. Esto con el fin de encontrar la distribucion estacionaria mas rapido             
@@ -100,7 +101,7 @@ suma_revision_s <- c()
 # Definir tiempo inicial (tn = 0) de las reacciones, cambiar este valor con un if...else de modo que para x2 no empienzes desde 0 sino desde el valor ultimo de x1, valor que te dio la primera vez que corriste el ciclo for3
      tn <- 0
       
-# if else para correr la mitad de los casos,e.g., en x_max_pf = 200000 y la otra mitad en 22000. Que corresponderia respectivamente a x1 y x2
+# if else para correr la mitad de los casos, e.g., en x_max_pf = 270 000 y la otra mitad en 300 000. Que corresponderia respectivamente a x1 y x2
        if (e %% 2 != 0){x_max_pf <- 270000
        } else {x_max_pf <- 300000
        }
@@ -323,7 +324,7 @@ helli_v <- c()
  }
 
 # Escogi el criterio de que solo se eliminaran las caminatas cuya distancia de Hellinger es mayor a 0.25
-indice_h_rp <- which(helli_v>=0.25)
+indice_h_rp <- which(helli_v >= 0.25)
 # Solo multiplico indice_h_rp * 2 y obtengo la columna Max_t2, para Min_t2 solo resto 1 a indice_h_rp * 2
 plot(matriz_a_rp[,33674], type = "l", col = "red", xlab = "Bin", ylab = "A")
 lines(matriz_a_rp[,33673],type = "l", col = "blue")
@@ -353,6 +354,8 @@ n_bis <- sum(grepl("Bis", names(matriz_a_rp), ignore.case = TRUE))
 # Como matriz_a_rp_f tiene la mitad de columnas, solo divido este numero por 2 y obtengo cuantas columnas son monoestables o biestables
 n_mon2 <- n_mon/2
 n_bis2 <- n_bis/2
+modelo1 <- ncol(matriz_a_rp_f)
+modelo <- rep("RP", modelo1)
 mon_cases <- rep("Mon", n_mon2)
 bis_cases <- rep("Bis", n_bis2)
 names_rp <- c(mon_cases,bis_cases)
@@ -360,7 +363,7 @@ numero_c <- 1:ncol(matriz_a_rp_f)
 names_rp_f <- c()
  
  for (i in seq_along(numero_c)) {
- names_rp_f[i] <- paste0(names_rp[i],"_",numero_c[i]) 
+ names_rp_f[i] <- paste0(modelo[i],"_",names_rp[i],"_",numero_c[i]) 
  }
 
 colnames(matriz_a_rp_f) <- names_rp_f
@@ -419,7 +422,7 @@ helli_v <- c()
  }
 
 # Escogi el criterio de que solo se eliminaran las caminatas cuya distancia de Hellinger es mayor a 0.25
-indice_h_rp <- which(helli_v>=0.25)
+indice_h_rp <- which(helli_v >= 0.25)
 # Solo multiplico indice_h_rp * 2 y obtengo la columna Max_t2, para Min_t2 solo resto 1 a indice_h_rp * 2
 plot(matriz_s_rp[,23507], type = "l", col = "red", xlab = "Bin", ylab = "S")
 lines(matriz_s_rp[,23508],type = "l", col = "blue")
@@ -447,6 +450,8 @@ n_bis <- sum(grepl("Bis", names(matriz_s_rp), ignore.case = TRUE))
 # Como matriz_a_rp_f tiene la mitad de columnas, solo divido este numero por 2 y obtengo cuantas columnas son monoestables o biestables
 n_mon2 <- n_mon/2
 n_bis2 <- n_bis/2
+modelo1 <- ncol(matriz_s_rp_f)
+modelo <- rep("RP", modelo1)
 mon_cases <- rep("Mon", n_mon2)
 bis_cases <- rep("Bis", n_bis2)
 names_rp <- c(mon_cases,bis_cases)
@@ -454,7 +459,7 @@ numero_c <- 1:ncol(matriz_s_rp_f)
 names_rp_f <- c()
 
  for (i in seq_along(numero_c)) {
- names_rp_f[i] <- paste0(names_rp[i],"_",numero_c[i]) 
+ names_rp_f[i] <- paste0(modelo[i],"_",names_rp[i],"_",numero_c[i]) 
  }
 
 colnames(matriz_s_rp_f) <- names_rp_f

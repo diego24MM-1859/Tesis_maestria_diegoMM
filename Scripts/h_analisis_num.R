@@ -43,7 +43,7 @@ muestreo_h <- data.frame(a = a, b = b, d = d, k = k, m = m, n = n)
 head(muestreo_h)
 summary(muestreo_h)
 
-#-------------------------------------------------------------------------------
+#------------------------------------------------------------------------------
 # Encontrando las raices del modelo, con el metodo de acotacion de raices mediante barrido
 # Pasos previos
 # Matriz con los valores limite de los parametros
@@ -140,7 +140,7 @@ p_bis_h <- dplyr::filter(muestreo_h_log, Estabilidad == "Biestable")
 #------------------------------------------------------------------------------
 # r_bis tiene todas las raices potencialmente biestables de r
 r_bis <- vector("numeric")
-r_bis <- r[ib_h, 1:3] 
+r_bis <- r_h[ib_h, 1:3] 
 
 # List donde se guardara los resultados de los eigenvalores
 eigen_h <- list()
@@ -244,13 +244,13 @@ abline(h = r_i, lty = 2, col = "red", lwd = 2)
 # Plano fase
 #-----------------------------------------------------------------------------
 # Asigno valores aleatorios a los parametros,en el rango ya definido
-a <- p_bis_rp[i_sel,1] 
-b <- 10^p_bis_rp[i_sel,2]
-d <- 10^p_bis_rp[i_sel,3]
+a <- p_bis_h[i_sel,1] 
+b <- 10^p_bis_h[i_sel,2]
+d <- 10^p_bis_h[i_sel,3]
 g <- 1
-k <- 10^p_bis_rp[i_sel,4]
-m <- 10^p_bis_rp[i_sel,5]
-n <- p_bis_rp[i_sel,6]
+k <- 10^p_bis_h[i_sel,4]
+m <- 10^p_bis_h[i_sel,5]
+n <- p_bis_h[i_sel,6]
 # En forma de lista para DeSolve
 parms <- list(a = a, b = b, d = d, g = g, k = k, m = m, n = n)
 
@@ -293,7 +293,7 @@ ggpairs(p_bis_h, columns = 1:6,  # Matriz con todos los parametros
 # Hago un subconjunto de monoestables equivalente a los casos biestables 
 le <- length(ib_h)
 le2 <- sample(1:nrow(p_mono_h),le)
-p_mono_h2 <- p_mono_h[le2, 1:6]
+p_mono_h2 <- p_mono_h[le2, 1:7]
 
 # Uno ambos datasets, me servira para el pca
 p_h_pca <- rbind(p_mono_h2, p_bis_h)

@@ -1,6 +1,8 @@
-# Script alternativo del codigo Gillespie para el modelo Hibrido. Diego Morales
+# Script del codigo Gillespie para el modelo Hibrido. Diego Morales
 # librerias utilizadas:
 library(tidyverse) # Para graficar
+library(vegan) # Distancia Hellinger
+
 # Algoritmo:
 # Guardar el resultado de los ciclos for en varias list
 igualdad_h <- c()
@@ -36,41 +38,57 @@ set.seed(73503)
 
 # Cargando la matriz de parametros que utilize para el PCA, esta tiene la mitad de casos monoestables y la mitad biestables
 p_h_pca <- readRDS("~/Rstudio projects/Tesis_maestria_diegoMM/Data/h/p_h_pca.rds")
+# Dataset con los parametros sin escala logaritmica
+p_h_pca$`β Log10` <- 10^(p_h_pca$`β Log10`)
+p_h_pca$`δ Log10` <- 10^(p_h_pca$`δ Log10`)
+p_h_pca$`K Log10` <- 10^(p_h_pca$`K Log10`)
+p_h_pca$`μ Log10` <- 10^(p_h_pca$`μ Log10`)
+colnames(p_h_pca) <- c("Alpha","Beta","Delta","K","Mu","n","Estabilidad")
+
+# Separando los casos biestables de los monoestables 
+bis_h_g <- dplyr::filter(p_h_pca, Estabilidad == "Biestable")
+mono_h_g <- dplyr::filter(p_h_pca, Estabilidad == "Monoestable")
+
+# Tardaria cerca de un mes en correr todos los casos, por eso solo voy a correr 60 000 caminatas, i.e., 20 000 por cada modelo. Donde para el modelo de retroalimentacion positiva e hibrido, seran 10 000 caminatas monoestables y   10 000 biestables
+rand_mono <- sample(1:nrow(mono_h_g), 10000, replace = FALSE)
+rand_bis <- sample(1:nrow(bis_h_g), 10000, replace = FALSE)
+mono_h_g2 <- mono_h_g[rand_mono,]
+bis_h_g2 <- bis_h_g[rand_bis,]
+h_subset <- rbind(mono_h_g2, bis_h_g2)
+saveRDS(h_subset, file = "Data/h/h_subset.rds")
+h_subset <- readRDS("~/Rstudio projects/Tesis_maestria_diegoMM/Data/h/h_subset.rds")
 
 # Vector que va a tener los bins, de acuerdo al numero minimo / maximo posible de A
-a_h_max <- round((max(p_bis_h$beta_bis)) / gamma_h, 0)
+a_h_max <- round((max(h_subset$Beta)) / gamma_h, 0)
 
 # Poniendo el valor que indicara cuantas veces se corre el ciclo for1 sin contar las iteraciones debidas al ciclo for2. Igualmente  para ponerle el nombre a las graficas y guardarlas
-variablefor <- 1:nrow(p_bis_h)
+variablefor <- 1:nrow(h_subset)
+variablefor <- 1:100 # prueba
 sum_a <- c()
 sum_s <- c()
 s_h_b <- 0
-
 suma_revision_a <- c()
 suma_revision_s <- c()
-variablefor <- 1:100
-# Antes de comenzar con el ciclo for tengo que correr el script con las funciones comp_cadenas_h
+
 # Inicia el ciclo for 1, para dar n corridas iguales a la longitud de la variablefor
+# Otra diferencia es que ahora no comparare t1 y t2 para saber si se llego a la distribucion estacionaria, sino el numero de eventos, e.g, comparar la distribucion cuando se llegue a 10 000 eventos Vs cuando se llegue a 12 000 eventos  
  for (a in seq_along(variablefor)) {
-# Para conocer en que ciclo for esta:   
-    if (a==100 | a==500 | a==1000 | a==1500 | a==2000 | a==4000 | a==6000|         a==8000 | a==9000 | a==9500) {
-    print(a)
-    }  
-  
-# Otra diferencia es que ahora no comparare t1 y t2 para saber si se llego a la distribucion estacionaria, sino el numero de eventos, e.g, comparar la distribucion cuando se llegue a 10 000 eventos Vs cuando se llegue a 12 000 eventos    
+   if (a==50 | a==100 | a==200 | a==500 | a==1000 | a==2000 | a==4000|            a==6000 | a==8000 | a==10000 | a==13000 | a==16000 | a==19000 | a==19500) {
+   print(a)
+   }  
   
 # Parametros:
-# Ciclo for donde escojo los parametros que me dieron casos biestables en el script PF_numerical_analysis
+# Ciclo for donde escojo los parametros que me dieron casos biestables en el script h_analisis_num
    for (b in 1) {
-   alpha_h <- p_bis_h[a, b]
-   beta_h <- p_bis_h[a, b+1]
-   delta_h <- p_bis_h[a, b+2]
-   k_h <- p_bis_h[a, b+3]
-   mu_h <- p_bis_h[a, b+4]
-   n_h <- p_bis_h[a, b+5]
+   alpha_h <- h_subset[a,b]
+   beta_h <- h_subset[a,b+1]
+   delta_h <- h_subset[a,b+2]
+   k_h <- h_subset[a,b+3]
+   mu_h <- h_subset[a,b+4]
+   n_h <- h_subset[a,b+5]
    }
   
-# Guardando los parametros solo para saber si son los mismos de p_bis_h
+# Guardando los parametros solo para saber si son los mismos
   parms_alpha_h <- c(parms_alpha_h, alpha_h)
   parms_beta_h <- c(parms_beta_h, beta_h)
   parms_delta_h <- c(parms_delta_h, delta_h)
@@ -78,7 +96,7 @@ variablefor <- 1:100
   parms_mu_h <- c(parms_mu_h, mu_h)
   parms_n_h <- c(parms_n_h, n_h)
   
-# Empienza el ciclo for 2, que hara que para el mismo set de parametros se grafique dos veces, una para Amin/Smin y otra para Amax/Smax. Esto con el fin de encontrar la distribucion estacionaria mas rapido             
+#------------------------------------------------------------------------------ Empienza el ciclo for 2, que hara que para el mismo set de parametros se grafique dos veces, una para Amin/Smin y otra para Amax/Smax. Esto con el fin de encontrar la distribucion estacionaria mas rapido             
    for (d in seq_along(variable_for2)) {
 # Variable que se utilizara para poner el numero total de ciclos(x) e.g. x = for1 * for2
    conteo_h_for2 <- conteo_h_for2 + 1
@@ -106,13 +124,12 @@ variablefor <- 1:100
 # Definir tiempo inicial (tn = 0) de las reacciones, cambiar este valor con un if...else de modo que para x2 no empienzes desde 0 sino desde el valor ultimo de x1, valor que te dio la primera vez que corriste el ciclo for3
     tn <- 0
       
-# if else para correr la mitad de los casos,e.g., en x_max_h = 1000 y la otra mitad en 1200. Que corresponderia respectivamente a x1 y x2
-       if (e == 1){x_max_h <- 200000
-       } else {x_max_h <- 220000
+# if else para correr la mitad de los casos,e.g., en x_max_h = 270 000 y la otra mitad en 300 000. Que corresponderia respectivamente a x1 y x2
+       if (e == 1){x_max_h <- 270000
+       } else {x_max_h <- 300000
        }
       
 # El # de reacciones (Ri) son 4: R1 (S → A), R2 (A → Ø), R3(A → S) R4 (S → Ø) Cada una da una ganancia / perdida de una molecula 
-      
 # Expandiendo el modelo incorporando los parametros del mismo, a traves de la propensidad asociada a cada ecuacion
 #  R1: beta * (alpha + (1 - alpha) * S)             [sintesis de A]
 #  R2: gamma * A                                    [Dilucion de A]
@@ -121,7 +138,7 @@ variablefor <- 1:100
    vector_a_gi_h <- vector(mode = "integer", length = a_h_max+100)
    vector_s_gi_h <- vector(mode = "integer", length = 2)   
       
-# Inicio del ciclo while interno                                             Para cada paso de la caminata de Gillespie:Calcular cada propensidad (ai) de cada Ri con la formula: C * Xi donde C representa la ecuacion diferencial, con sus parametros asociados a cada reaccion y Xi las variables de la ecuacion
+# Inicio del ciclo while interno                                             Para cada paso de la caminata de Gillespie: Calcular cada propensidad (ai) de cada Ri con la formula: C * Xi donde C representa la ecuacion diferencial, con sus parametros asociados a cada reaccion y Xi las variables de la ecuacion
       while (c_g < x_max_h) {
 # Calculando las ai propensidades
       a1_h <- beta_h * (alpha_h + (1 - alpha_h) * s_h)
@@ -209,7 +226,7 @@ variablefor <- 1:100
   suma_revision_a <- c(suma_revision_a, sum_a)
   suma_revision_s <- c(suma_revision_s, sum_s)
     
-      if(sum_a < 0.20 & sum_s < 0.20) {
+      if(sum_a < 0.25 & sum_s < 0.25) {
       igual <- "OK"   
       vector_igual <- c(vector_igual, igual)
       } else{
@@ -233,6 +250,154 @@ variablefor <- 1:100
   
  } # END for1
 
+# No se llego a una distribucion estacionaria, al comparar t1 y t2. Me indica el numero de corrida donde paso esto
+indice_h <- which(vector_igual_h=="NO")
+max(suma_revision_s)
+
+# Poniendo nombres a mi lista
+va <- max(seq_along(list_gi_a_h))
+name1 <- rep("H", times = va)
+name2 <- rep(c("Mon","Bis"), each = va/2)
+set_name <- rep(1:(va/4), each = 4)
+name3 <- rep(c("Min", "Max"), each = 2, times = va/4)
+name4 <- rep(c("t1", "t2"), times = va/2)
+nombre <- c()
+
+for (i in seq_along(set_names)) {
+  nombre[i] <- paste0(name1[i],"_",name2[i],"_",set_name[i],"_",name3[i],"_",    name4[i])
+}
+
+names(list_gi_a_h) <- nombre
+names(list_gi_s_h) <- nombre
+names(list_gi_a_h2) <- nombre
+names(list_gi_s_h2) <- nombre
+
+# Guardando mi lista con todas mis caminatas, ya sea que alcanzaron la distribucion estacionaria o no
+saveRDS(list_gi_a_h, file = "Data/h/list_gi_a_h.rds")
+saveRDS(list_gi_s_h, file = "Data/h/list_gi_s_h.rds")
+saveRDS(vector_igual_h, file = "Data/h/vector_igual_h.rds")
+
+# Eliminando los elementos vacios de las listas, i.e., las caminatas que no llegaron a la distribucion estacionaria
+list_gi_a_h2 <- Filter(Negate(is.null), list_gi_a_h2)
+list_gi_s_h2 <- Filter(Negate(is.null), list_gi_s_h2)
+
+# Guardo los casos donde se llego a la distribucion estacionaria
+saveRDS(list_gi_a_h2, file = "Data/h/list_gi_a_h2.rds")
+saveRDS(list_gi_s_h2, file = "Data/h/list_gi_s_h2.rds")
+
+#------------------------------------------------------------------------------A
+#------------------------------------------------------------------------------
+# Poniendo los resultados como una matriz
+va2 <- max(seq_along(list_gi_a_h2))
+matriz_a_h <- matrix(ncol = va2, nrow = length(list_gi_a_h2[[1]]))
+colnames(matriz_a_h) <- names(list_gi_a_h2)
+rownames(matriz_a_h) <- c(0:299)
+
+# Pasando todo a una matriz
+ for (f in seq_along(list_gi_a_h2)) {
+ matriz_a_h[,f] <- list_gi_a_h2[[f]]   
+ } 
+matriz_a_h <- as.data.frame(matriz_a_h)
+
+# Me quedo solo con las columnas t2
+matriz_a_h <- matriz_a_h %>% select(contains("t2"))
+
+# Pero solo aplicare la distancia de Hellinger, si las caminatas son Min y Max para el mismo conjunto de parametros, esto se cumple si Min y Max siempre se alternan
+ab <- colnames(matriz_a_h)
+# Extraer Min o Max de cada elemento
+tipo <- sub(".*_(Min|Max)_.*", "\\1", ab)
+# Comprobar que todos alternan, si da TRUE todos los elementos alternan
+resultado <- all(tipo[-1] != tipo[-length(tipo)])
+
+# Hago la distancia de Hellinger para comparar los valores entre min_t2 y max_t2, esto a sugerencia de Moises que cuestiono si no fabrico bimodalidad al juntar dos graficas unimodales. Las columnas ya suman 1, asi que puedo aplicar la distancia directamente. Solo me quedare con las caminatas que no den, e.g. un valor de Hellinger de 0 (lo que significa que no comparten regiones en comun y son dos distribuciones unimodales). 
+# Distancia de Hellinger
+hellinger <- function(p, q) {
+  sqrt(sum((sqrt(p) - sqrt(q))^2)) / sqrt(2)
+  }
+
+# Sacando la distancia de Hellinger por pares de matriz_a_rp, i.e., entre las caminatas min y max del mismo set de parametros
+matriz_a_h <- as.data.frame(matriz_a_h)
+matriz_a_h2 <- matriz_a_h
+long <- ncol(matriz_a_h2)/2
+helli_v <- c()
+
+ for (i in 1:long) {
+ pares <- matriz_a_h2[,1:2]
+ indicesf <- c()
+# Elimino los ceros que pone mi algoritmo  
+   for (i in 1:ncol(pares)) {
+   col <- pares[,i]
+   indices <- which(col != 0)
+   ultimo_indice <- tail(indices, 1)
+   ultimo_valor <- col[ultimo_indice]
+   indicesf <- c(indicesf, ultimo_indice)
+   }
+# Corto el dataset en el renglon que me de la siguiente linea menos 1
+ corte <- max(indicesf)-1
+ pares <- pares[1:corte,]
+# Calculo la distancia de Hellinger   
+ par1 <- pares[,1]
+ par2 <- pares[,2]
+ helli <- hellinger(par1,par2)
+ helli_v <- c(helli_v, helli)
+# Quitando las dos primeras columnas para que se recorran las comparaciones
+ matriz_a_h2 <- matriz_a_h2[,-c(1,2)]
+ }
+
+# Escogi el criterio de que solo se eliminaran las caminatas cuya distancia de Hellinger es mayor a 0.25
+indice_h_h <- which(helli_v >= 0.25)
+#------------------------------------------------------------------------------
+# TENDRE QUE MODIFICAR ESTO DE ACUERDO A LO QUE ME RESULTE
+#------------------------------------------------------------------------------
+# Solo multiplico indice_h_h * 2 y obtengo la columna Max_t2, para Min_t2 solo resto 1 a indice_h_h * 2
+plot(matriz_a_h[,], type = "l", col = "red", xlab = "Bin", ylab = "A")
+lines(matriz_a_h[,],type = "l", col = "blue")
+# Quitando los elementos
+no1 <- indice_h_h[1]*2
+no2 <- no1 - 1
+no3 <- indice_h_h[2]*2
+no4 <- no3 - 1
+matriz_a_h <- matriz_a_h[,-c(no1,no2,no3,no4)]
+
+# Calculo la media entre Min y Max para cada set de parametros solo para los casos donde el comportamiento en el valor min fue similar en el max (helli menor a 0.25). Por lo que de 4 corridas para un mismo set de parametros, solo conservo 1
+matriz_a_h_f <- matrix(data = NA,nrow = nrow(matriz_a_h), ncol = (max(seq_along(matriz_a_h)))/2)
+ab <- 1:nrow(matriz_a_h)
+matriz_a_h2 <- matriz_a_h
+
+ for (j in seq_along(matriz_a_h_f)) {
+   for (i in seq_along(ab)) {
+   matriz_a_h_f[i,j] <- (matriz_a_h2[i,1] + matriz_a_h2[i,2])/2
+   }
+ matriz_a_h2 <- matriz_a_h2[,-c(1,2)] 
+ }
+matriz_a_h_f <- as.data.frame(matriz_a_h_f)
+
+# Saco cuantas columnas de matriz_a_rp son monoestables o biestables
+n_mon <- sum(grepl("Mon", names(matriz_a_h), ignore.case = TRUE))
+n_bis <- sum(grepl("Bis", names(matriz_a_h), ignore.case = TRUE))
+# Como matriz_a_rp_f tiene la mitad de columnas, solo divido este numero por 2 y obtengo cuantas columnas son monoestables o biestables
+n_mon2 <- n_mon/2
+n_bis2 <- n_bis/2
+modelo1 <- ncol(matriz_a_h_f)
+modelo <- rep("H", modelo1)
+mon_cases <- rep("Mon", n_mon2)
+bis_cases <- rep("Bis", n_bis2)
+names_h <- c(mon_cases,bis_cases)
+numero_c <- 1:ncol(matriz_a_h_f)
+names_h_f <- c()
+
+ for (i in seq_along(numero_c)) {
+ names_h_f[i] <- paste0(modelo[i],"_",names_h[i],"_",numero_c[i]) 
+ }
+
+colnames(matriz_a_h_f) <- names_h_f
+rownames(matriz_a_h_f) <- 0:299
+# Guardando la matriz_a_rp
+saveRDS(matriz_a_rp_f, file = "~/Rstudio projects/Tesis_maestria_diegoMM/Data/rp/matriz_a_rp_f.rds")
+
+
+#------------------------------------------------------------------------------ De aqui a abajo empienza la version vieja
+#------------------------------------------------------------------------------
 # Solo falta eliminar los elementos vacios en list_gi_a_h2 y agregar los ultimos 4 elementos de list_gi_a_h a list_gi_a_h2
 # Guardando los datos que me interesan
 saveRDS(list_gi_a_h, file = "Data/H/list_gi_a_h.rds")
