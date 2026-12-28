@@ -214,12 +214,12 @@ ode_rp <- function(t, state, parms) {
 plot(NA, xlim = c(0,20), ylim = range(c(xi, r_i)), xlab = "Tiempo", ylab = "Concentración", main = "Simulación de un caso bistable - Modelo de Retroalimentación Positiva")
 
 # Simulamos para cada condición inicial
-for(x0_val in xi) {
-  y0 <- c(x1 = (b * (a + (1 - a) * (x0_val^n / (x0_val^n + k^n))))/g, x2 =       x0_val) 
-  # X1 sale de despejar a A en la eq. 1 del reporte modelos, mis eq que siempre uso. X2 solo se iguala a S, pero se pone con otra variable porque en el codigo S es un vector y ya cuenta con elementos. X1 = A; X2 y X0_val = S (en el enunciado de arriba),entonces y0 es un vector cuyos componetes son y0=(X1,X2) = (A,S)     
-  out <- ode(y = y0, times = times, func = ode_rp, parms = parms)
-  lines(out[,"time"], out[,"x2"], lwd = 2)
-}
+ for(x0_val in xi) {
+ y0 <- c(x1 = (b * (a + (1 - a) * (x0_val^n / (x0_val^n + k^n))))/g, x2 =       x0_val) 
+# X1 sale de despejar a A en la eq. 1 del reporte modelos, mis eq que siempre uso. X2 solo se iguala a S, pero se pone con otra variable porque en el codigo S es un vector y ya cuenta con elementos. X1 = A; X2 y X0_val = S (en el enunciado de arriba),entonces y0 es un vector cuyos componetes son y0=(X1,X2) = (A,S)     
+ out <- ode(y = y0, times = times, func = ode_rp, parms = parms)
+ lines(out[,"time"], out[,"x2"], lwd = 2)
+ }
 
 # Añadimos lineas horizontales en las raíces
 abline(h = r_i, lty = 2, col = "red", lwd = 2) 
@@ -280,6 +280,13 @@ p_mono_rp2 <- p_mono_rp[le2, 1:6]
 
 # Uno ambos datasets, me servira para el pca
 p_rp_pca <- rbind(p_mono_rp2, p_bis_rp)
+# Quitando la escala logaritmica
+p_rp_pca$`β Log10` <- 10^(p_rp_pca$`β Log10`)
+p_rp_pca$`K Log10` <- 10^(p_rp_pca$`K Log10`)
+p_rp_pca$`μ Log10` <- 10^(p_rp_pca$`μ Log10`)
+colnames(p_h_pca) <- c("α","β","δ","K","μ","n","Estabilidad")
+
+a <- c("α", "β Log10", "K Log10", "μ Log10", "n")
 
 # Funcion para poner los histogramas sin area
 my_density <- function(data, mapping){

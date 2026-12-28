@@ -95,14 +95,14 @@ for(i in seq_len(p20)) {
 
 #------------------------------------------------------------------------------Grafico de muestreo general
 #------------------------------------------------------------------------------
-# Creando un nuevo dataset sin el logaritmo
+# Creando un nuevo dataset con logaritmo
 muestreo_h_log <- muestreo_h
 muestreo_h_log$b <- log10(muestreo_h_log$b)
 muestreo_h_log$d <- log10(muestreo_h_log$d)
 muestreo_h_log$k <- log10(muestreo_h_log$k)
 muestreo_h_log$m <- log10(muestreo_h_log$m)
 
-colnames(muestreo_h) <- c("α","β Log10","δ Log10","K Log10","μ Log10","n")
+colnames(muestreo_h) <- c("α","β","δ","K","μ","n")
 colnames(muestreo_h_log) <- c("α","β Log10","δ Log10","K Log10","μ Log10","n")
 
 ggpairs(muestreo_h_log[1:10000,1:5], # Matriz
@@ -297,6 +297,12 @@ p_mono_h2 <- p_mono_h[le2, 1:7]
 
 # Uno ambos datasets, me servira para el pca
 p_h_pca <- rbind(p_mono_h2, p_bis_h)
+# Quitando la escala logaritmica
+p_h_pca$`β Log10` <- 10^(p_h_pca$`β Log10`)
+p_h_pca$`δ Log10` <- 10^(p_h_pca$`δ Log10`)
+p_h_pca$`K Log10` <- 10^(p_h_pca$`K Log10`)
+p_h_pca$`μ Log10` <- 10^(p_h_pca$`μ Log10`)
+colnames(p_h_pca) <- c("α","β","δ","K","μ","n","Estabilidad")
 
 # Funcion para poner los histogramas sin area
 my_density <- function(data, mapping){
@@ -333,7 +339,7 @@ my_density <- function(data, mapping){
 
 # ggpairs donde el triangulo superior son las lineas de densidad, el triangulo inferior son los scatterplots, en la diagonal la curva de densidad y la ultima fila estan los histogramas separados para los casos biestables y monoestables
 ggpairs_h_pca <- ggpairs(datos_proy_pca, upper = "blank", diag = list(continuous = my_density), title = NULL, switch = "both", ggplot2::aes(colour = Estabilidad)) 
-ggpairs_rp_pca
+ggpairs_h_pca
 
 # Para ver con mas detalle las diferencias en el boxplot para PC1 donde se separan mejor las 2 clases
 ggplot(datos_proy_pca, aes(x = Estabilidad, y = PC1)) +
