@@ -254,6 +254,8 @@ names(list_gi_s_h2) <- nombre
 saveRDS(list_gi_a_h, file = "Data/h/list_gi_a_h.rds")
 saveRDS(list_gi_s_h, file = "Data/h/list_gi_s_h.rds")
 saveRDS(vector_igual, file = "Data/h/vector_igual_h.rds")
+saveRDS(suma_revision_a, file = "Data/h/suma_revision_a.rds")
+saveRDS(suma_revision_s, file = "Data/h/suma_revision_s.rds")
 
 # Eliminando los elementos vacios de las listas, i.e., las caminatas que no llegaron a la distribucion estacionaria
 list_gi_a_h2 <- Filter(Negate(is.null), list_gi_a_h2)
@@ -324,18 +326,10 @@ helli_v <- c()
 
 # Escogi el criterio de que solo se eliminaran las caminatas cuya distancia de Hellinger es mayor a 0.25
 indice_h_h <- which(helli_v >= 0.25)
-#------------------------------------------------------------------------------
-# TENDRE QUE MODIFICAR ESTO DE ACUERDO A LO QUE ME RESULTE
-#------------------------------------------------------------------------------
+# Ninguna distancia fue mayor a 0.25
 # Solo multiplico indice_h_h * 2 y obtengo la columna Max_t2, para Min_t2 solo resto 1 a indice_h_h * 2
-plot(matriz_a_h[,], type = "l", col = "red", xlab = "Bin", ylab = "A")
-lines(matriz_a_h[,],type = "l", col = "blue")
-# Quitando los elementos
-no1 <- indice_h_h[1]*2
-no2 <- no1 - 1
-no3 <- indice_h_h[2]*2
-no4 <- no3 - 1
-matriz_a_h <- matriz_a_h[,-c(no1,no2,no3,no4)]
+plot(matriz_a_h[,9], type = "l", col = "red", xlab = "Bin", ylab = "A")
+lines(matriz_a_h[,10],type = "l", col = "blue")
 
 # Calculo la media entre Min y Max para cada set de parametros solo para los casos donde el comportamiento en el valor min fue similar en el max (helli menor a 0.25). Por lo que de 4 corridas para un mismo set de parametros, solo conservo 1
 matriz_a_h_f <- matrix(data = NA,nrow = nrow(matriz_a_h), ncol = (max(seq_along(matriz_a_h)))/2)
