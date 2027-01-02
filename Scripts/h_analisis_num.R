@@ -47,13 +47,12 @@ summary(muestreo_h)
 # Encontrando las raices del modelo, con el metodo de acotacion de raices mediante barrido
 # Pasos previos
 # Matriz con los valores limite de los parametros
-# Matriz con los valores limite de los parametros
 l <- matrix(c(0, 0.25, # Limite Alpha
               0.1, 200, # Limite Beta
-              1, 10, # Limite N
+              0.01, 0.1, # Limite Delta
               0.1, 200, # Limite K
               0.01, 0.1, # Limite Mu
-              0.01, 0.1 # Limite Delta
+              1, 10 # Limite N
 ), ncol = 2, byrow = TRUE)
 
 # Recordando que l es la matriz con los numeros min y max de los parametros en escala logaritmica, partiendo de 0 hasta el maximo # posible de Smax = 1
@@ -240,9 +239,9 @@ plot(NA, xlim = c(0,20), ylim = range(c(xi, r_i)), xlab = "Tiempo", ylab = "Conc
 # Añadimos lineas horizontales en las raíces
 abline(h = r_i, lty = 2, col = "red", lwd = 2) 
 
-#-----------------------------------------------------------------------------
+#------------------------------------------------------------------------------
 # Plano fase
-#-----------------------------------------------------------------------------
+#------------------------------------------------------------------------------
 # Asigno valores aleatorios a los parametros,en el rango ya definido
 a <- p_bis_h[i_sel,1] 
 b <- 10^p_bis_h[i_sel,2]
