@@ -14,14 +14,6 @@ list_gi_a_h2 <- list()
 list_gi_s_h2 <- list()
 vector_igual <- c()
 
-# Donde guardare los valores de los parametros de cada corrida, si hago el muestreo aleatorio: 
-parms_alpha_h <- c()
-parms_beta_h <- c()
-parms_delta_h <- c()
-parms_k_h <- c()
-parms_mu_h <- c()
-parms_n_h <- c()
-
 # Vectores de caracteres para saber si se empienza desde el minimo "min" o el maximo "max" ya sea para A o S. Igual variable conteo para ir alternando entre min-max (ver mas abajo). Ademas, la variable_for2 indica cuantas veces se correra el ciclo for 2 para el mismo set de parametros, alternado entre min y max. Igualmente la variable_for2 indica cuantas veces se correra el ciclo for3 para el mismo valor min o max, alternando entre tiempo 1(t1) y tiempo 2(t2)
 minymaxa_h <- c()
 minymaxs_h <- c()
@@ -57,7 +49,6 @@ a_h_max <- round((max(h_subset$β)) / gamma_h, 0)
 
 # Poniendo el valor que indicara cuantas veces se corre el ciclo for1 sin contar las iteraciones debidas al ciclo for2. Igualmente  para ponerle el nombre a las graficas y guardarlas
 variablefor <- 1:nrow(h_subset)
-variablefor <- 1:100 # prueba
 sum_a <- c()
 sum_s <- c()
 s_h_b <- 0
@@ -81,14 +72,6 @@ suma_revision_s <- c()
    mu_h <- h_subset[a,b+4]
    n_h <- h_subset[a,b+5]
    }
-  
-# Guardando los parametros solo para saber si son los mismos
-  parms_alpha_h <- c(parms_alpha_h, alpha_h)
-  parms_beta_h <- c(parms_beta_h, beta_h)
-  parms_delta_h <- c(parms_delta_h, delta_h)
-  parms_k_h <- c(parms_k_h, k_h)
-  parms_mu_h <- c(parms_mu_h, mu_h)
-  parms_n_h <- c(parms_n_h, n_h)
   
 #------------------------------------------------------------------------------ Empienza el ciclo for 2, que hara que para el mismo set de parametros se grafique dos veces, una para Amin/Smin y otra para Amax/Smax. Esto con el fin de encontrar la distribucion estacionaria mas rapido             
    for (d in seq_along(variable_for2)) {
@@ -246,9 +229,10 @@ suma_revision_s <- c()
 
 # No se llego a una distribucion estacionaria, al comparar t1 y t2. Me indica el numero de corrida donde paso esto
 indice_h <- which(vector_igual=="NO")
-max(suma_revision_s)
+max(suma_revision_a)
 
 # Poniendo nombres a mi lista
+# Tengo que volver a mi lista_gi_a_h2 igual a mi list_gi_s_h en longitud
 va <- max(seq_along(list_gi_a_h))
 name1 <- rep("H", times = va)
 name2 <- rep(c("Mon","Bis"), each = va/2)
@@ -257,7 +241,7 @@ name3 <- rep(c("Min", "Max"), each = 2, times = va/4)
 name4 <- rep(c("t1", "t2"), times = va/2)
 nombre <- c()
 
- for (i in seq_along(set_names)) {
+ for (i in 1:80000) {
  nombre[i] <- paste0(name1[i],"_",name2[i],"_",set_name[i],"_",name3[i],"_",    name4[i])
  }
 
@@ -269,7 +253,7 @@ names(list_gi_s_h2) <- nombre
 # Guardando mi lista con todas mis caminatas, ya sea que alcanzaron la distribucion estacionaria o no
 saveRDS(list_gi_a_h, file = "Data/h/list_gi_a_h.rds")
 saveRDS(list_gi_s_h, file = "Data/h/list_gi_s_h.rds")
-saveRDS(vector_igual_h, file = "Data/h/vector_igual_h.rds")
+saveRDS(vector_igual, file = "Data/h/vector_igual_h.rds")
 
 # Eliminando los elementos vacios de las listas, i.e., las caminatas que no llegaron a la distribucion estacionaria
 list_gi_a_h2 <- Filter(Negate(is.null), list_gi_a_h2)
